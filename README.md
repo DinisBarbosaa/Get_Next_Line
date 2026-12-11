@@ -1,101 +1,127 @@
-*This project has been created as part of the 42 curriculum by dinis.*
+*This project has been created as part of the 42 curriculum by &lt;dinbarbo&gt;.*
 
-# get_next_line
+# Description
 
-## Description
+**get_next_line** is a project from the 42 curriculum. Its goal is to create a function that reads and returns a line from a file descriptor, one line at a time.
 
-`get_next_line` is a C function that reads a file descriptor and returns **one line at a time**, including the trailing `\n` when there is one. Calling it repeatedly in a loop reads the whole file, line by line, until it returns `NULL` (end of file or error).
+The function reads from a file descriptor until it finds a newline character (`\n`) or reaches the end of the file (EOF). It preserves any remaining data so that the next call can continue reading from where the previous call stopped.
 
-The goal of the project is to learn about:
+The project introduces important concepts such as:
+- File descriptors and the `read()` system call.
+- Dynamic memory allocation.
+- Static variables.
+- String manipulation and memory management.
 
-- file descriptors and the `read()` system call;
-- `static` variables, which keep their value between calls;
-- dynamic memory management (`malloc` / `free`) and avoiding leaks;
-- working with a configurable buffer size (`BUFFER_SIZE`).
+# Instructions
 
-### How it works
+## Compilation
 
-`read()` reads a fixed number of bytes (`BUFFER_SIZE`) without knowing where a line ends, so it can read more than one line. The extra bytes cannot be "unread", so they are kept in a `static` variable called the **stash**.
+The project consists of the following files:
 
-Each call to `get_next_line(fd)` does three steps:
+- `get_next_line.c`
+- `get_next_line_utils.c`
+- `get_next_line.h`
 
-1. **Read** from `fd` into the stash until it contains a `\n` or the end of the file is reached (`ft_read_to_stash`).
-2. **Extract** the line from the start of the stash up to and including the `\n` (`ft_extract_line`).
-3. **Trim** the stash, keeping only what was not returned, for the next call (`ft_trim_stash`).
+Compile the project with:
 
-### Files
-
-| File | Content |
-|---|---|
-| `get_next_line.h` | Prototypes and the `BUFFER_SIZE` default |
-| `get_next_line.c` | `get_next_line`, `ft_read_to_stash`, `ft_extract_line`, `ft_trim_stash` |
-| `get_next_line_utils.c` | `ft_strlen`, `ft_strchr`, `ft_strjoin` |
-
-## Instructions
-
-### Compilation
-
-The function is compiled with the flags `-Wall -Wextra -Werror` and a `BUFFER_SIZE` defined at compile time:
-
-```sh
-cc -Wall -Wextra -Werror -D BUFFER_SIZE=42 get_next_line.c get_next_line_utils.c main.c
+```bash
+cc -Wall -Wextra -Werror -D BUFFER_SIZE=42 \
+get_next_line.c get_next_line_utils.c
 ```
 
-If `BUFFER_SIZE` is not given, the header defines a default value of `42`.
+`BUFFER_SIZE` controls how many bytes are read in each call to `read()`. You can change its value during compilation:
 
-A `Makefile` is also provided to build a static library:
-
-```sh
-make                      # builds get_next_line.a with BUFFER_SIZE=42
-make BUFFER_SIZE=1        # builds with a different buffer size
-make clean                # removes object files
-make fclean               # removes object files and the library
-make re                   # rebuilds everything
+```bash
+cc -Wall -Wextra -Werror -D BUFFER_SIZE=1 \
+get_next_line.c get_next_line_utils.c
 ```
 
-### Usage
+The project does not include a `main()` function. To test it, compile it together with your own test program.
+
+## Usage
+
+Include the header in your source file:
 
 ```c
-#include <fcntl.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include "get_next_line.h"
+```
 
-int	main(void)
+Call `get_next_line()` repeatedly to read each line:
+
+```c
+char *line;
+
+line = get_next_line(fd);
+while (line != NULL)
 {
-	int		fd;
-	char	*line;
-
-	fd = open("file.txt", O_RDONLY);
-	if (fd < 0)
-		return (1);
-	line = get_next_line(fd);
-	while (line)
-	{
-		printf("%s", line);
-		free(line);
-		line = get_next_line(fd);
-	}
-	close(fd);
-	return (0);
+    printf("%s", line);
+    free(line);
+    line = get_next_line(fd);
 }
 ```
 
-Link it with the library:
+The function returns:
+- A string containing the next line, including the newline character if one is present.
+- The final line even if it does not end with a newline.
+- `NULL` when there is nothing left to read or when an error occurs.
 
-```sh
-cc main.c get_next_line.a -o gnl
-```
+# Algorithm
 
-The returned line is allocated with `malloc`, so the caller must `free` it.
+The implementation uses a **static stash** to preserve data between calls.
 
-### Testing
+The algorithm is divided into three main stages:
 
-The function should work with any `BUFFER_SIZE` (for example `1`, `42`, `9999`, `10000000`), with empty files, files without a final `\n`, and invalid file descriptors. Check for leaks with `valgrind --leak-check=full`.
+## 1. Reading and storing data
 
-## Resources
+The `ft_read_to_stash()` function reads data from the file descriptor using `read()` and stores it in a dynamically allocated string called `stash`.
 
-- `man 2 read`, `man 3 malloc`, `man 3 free`
-- [Static variables in C](https://en.wikipedia.org/wiki/Static_variable)
-- [Valgrind documentation](https://valgrind.org/docs/manual/manual.html)
+It continues reading while:
+- No newline character has been found in the stash.
+- The end of the file has not been reached.
+- No reading error has occurred.
 
+Each newly read buffer is joined to the existing stash using `ft_strjoin()`.
+
+The stash is preserved between function calls through a static variable inside `get_next_line()`.
+
+## 2. Extracting the line
+
+The `ft_extract_line()` function searches the stash for the first newline character.
+
+It allocates a new string and copies the characters up to and including that newline.
+
+If there is no newline, it copies the remaining characters. This allows the function to return the final line when the file does not end with `\n`.
+
+## 3. Updating the stash
+
+After extracting the line, `ft_trim_stash()` creates a new string containing only the characters that remain after the first newline.
+
+The old stash is freed and replaced with this updated string.
+
+This ensures that the next call to `get_next_line()` continues from the correct position without returning previously read characters again.
+
+## Algorithm justification
+
+This approach was chosen because it allows the function to read files of arbitrary line lengths without requiring a fixed-size line buffer.
+
+Using a static stash makes it possible to preserve unread data between calls, while dynamic memory allocation allows the stash to grow as more data is read.
+
+Separating the implementation into reading, extraction, and trimming functions also makes the code easier to understand, maintain, and debug.
+
+# Resources
+
+The following resources were useful for understanding the concepts involved in this project:
+
+- `read()` — Linux manual page: https://man7.org/linux/man-pages/man2/read.2.html
+- `malloc()` — Linux manual page: https://man7.org/linux/man-pages/man3/malloc.3.html
+- `free()` — Linux manual page: https://man7.org/linux/man-pages/man3/free.3.html
+- C programming documentation: https://en.cppreference.com/w/c
+
+## AI Usage
+
+AI tools were used as a learning and support resource during the development of this project.
+
+They were used to:
+-Review code and help with explaining certain concepts
+-creation of the README.ms
+-Mock evaluations
