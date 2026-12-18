@@ -95,7 +95,6 @@ char	*ft_read_to_stash(int fd, char *stash)
 
 char	*ft_trim_stash(char *stash)
 {
-	char	*buffer;
 	size_t	i;
 	size_t	j;
 
@@ -108,15 +107,11 @@ char	*ft_trim_stash(char *stash)
 		return (NULL);
 	}
 	j = 0;
-	buffer = malloc(sizeof(char) * (ft_strlen(stash) - i + 1));
-	if (!buffer)
-		return (free(stash), NULL);
 	while (stash[i + 1 + j])
 	{
-		buffer[j] = stash[i + 1 + j];
+		stash[j] = stash[i + 1 + j];
 		j++;
 	}
-	buffer[j] = '\0';
-	free(stash);
-	return (buffer);
+	stash[j] = '\0';
+	return (stash);
 }
